@@ -17,7 +17,7 @@ Insert a 3DS game card at the HOME Menu and SlothSlot starts it for you.
 | App | 60 FPS (vsync), stereoscopic 3D, touch and buttons, both screens |
 | HOME Menu | Spinning 3D banner and jingle |
 | Online | None |
-| AI use | Heavy; see [AI disclosure](#ai-disclosure) |
+| AI use | Claude Code; see [AI disclosure](#ai-disclosure) |
 
 SlothSlot is a small Luma3DS patch for the HOME Menu. When you insert a card, the HOME Menu already moves its cursor to the card. SlothSlot then presses "open" on it, the same way the A button does. It doesn't touch the input service, the screen or any other system module.
 
@@ -121,7 +121,7 @@ By hand: power off, take out the SD card and delete `/luma/titles/0004003000008F
 
 ## AI disclosure
 
-SlothSlot was made with heavy AI assistance (Claude Code). Under my direction, it wrote most of the code: the HOME Menu patch, the app and the build scripts. It also wrote the art and sound generator and the docs. I chose the approach and design and reviewed the results. Everything is tested on my own New 3DS XL before it ships. The HOME Menu hook addresses come from my own console's HOME Menu, checked in Ghidra and on hardware.
+SlothSlot was made with AI assistance (Claude Code). Under my direction, it wrote most of the code: the HOME Menu patch, the app and the build scripts. It also wrote the art and sound generator and the docs. I chose the approach and design and reviewed the results. Everything is tested on my own New 3DS XL before it ships. The HOME Menu hook addresses come from my own console's HOME Menu, checked in Ghidra and on hardware.
 
 ## License
 
