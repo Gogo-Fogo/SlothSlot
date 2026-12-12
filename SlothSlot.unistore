@@ -1,0 +1,31 @@
+{
+  "storeInfo": {
+    "title": "SlothSlot",
+    "author": "Gogo-Fogo",
+    "description": "Insert a game card at the HOME Menu and it starts. USA 11.17.0-50U with Luma3DS.",
+    "file": "SlothSlot.unistore",
+    "url": "https://raw.githubusercontent.com/Gogo-Fogo/SlothSlot/main/SlothSlot.unistore",
+    "version": 3,
+    "revision": 1
+  },
+  "storeContent": [
+    {
+      "info": {
+        "title": "SlothSlot",
+        "author": "Gogo-Fogo",
+        "version": "v1.0.0",
+        "category": ["utility"],
+        "console": ["3DS"],
+        "description": "Insert a game card at the HOME Menu and it starts. A HOME Menu patch for Luma3DS with game patching on; USA HOME Menu 11.17.0-50U only. Open the SlothSlot app after installing to put the patch in place.",
+        "license": "mit",
+        "icon_index": -1,
+        "last_updated": "2026-12-12 at 12:00 (UTC)"
+      },
+      "SlothSlot.cia": [
+        { "type": "downloadRelease", "repo": "Gogo-Fogo/SlothSlot", "file": "SlothSlot.cia", "output": "sdmc:/SlothSlot.cia", "message": "Downloading SlothSlot..." },
+        { "type": "installCia", "file": "sdmc:/SlothSlot.cia", "message": "Installing SlothSlot..." },
+        { "type": "deleteFile", "file": "sdmc:/SlothSlot.cia", "message": "Cleaning up..." }
+      ]
+    }
+  ]
+}
