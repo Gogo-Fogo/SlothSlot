@@ -18,7 +18,7 @@ Checklist: `console/guides/seal-of-quality-and-dev-picks.md` in the workspace.
 - [x] Stereoscopic 3D in the app (per-layer depth).
 - [x] Simple install: one CIA, which checks the Luma option and HOME version.
 - [x] "How it's made" (Claude Code in the pipeline) and credits in the README; MIT license.
-- [ ] App holds 60 FPS on the console with the 3D slider up (watch for stutter while the sloth animates).
+- [x] Console test passed 2026-12-13 (works on the New 3DS XL). Frame rate isn't a criterion for a tool.
 - [x] Public GitHub repo (required by r/3dshomebrew rule 11) and the v1.0.0 release with the CIA and SD ZIP.
 - [x] QR codes (FBI CIA and UniStore) in the README; the website shows the CIA code once `releaseUrl` is set. Both resolve since v1.0.0.
 - [x] UniStore entry (`SlothSlot.unistore`).

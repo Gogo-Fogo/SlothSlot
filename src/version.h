@@ -1,6 +1,6 @@
 #pragma once
 // SlothSlot version and the HOME Menu builds the patch supports.
-#define SLOTHSLOT_VERSION_STRING "1.0.0"
+#define SLOTHSLOT_VERSION_STRING "1.0.1"
 
 // The patch is built for one HOME Menu binary. Luma applies code.ips without any check,
 // so the app must never install it onto another version or region.

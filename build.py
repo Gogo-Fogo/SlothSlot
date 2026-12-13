@@ -64,8 +64,10 @@ for name in ['icon.png', 'banner_front.png']:
     shutil.copy(work / name, docs / name)
 
 # 5. Settings app, installer and CIA.
+major, minor, micro = (int(x) for x in version.split('.'))
+cia_ver = major << 10 | minor << 4 | micro  # makerom -ver: the title version FBI and updaters compare
 docker('-v', f'{work}:/work/SlothSlot', '-v', f'{root / "settings"}:/settings:ro',
-       '-w', '/work/SlothSlot', image, 'bash', '-c', r'''
+       '-e', f'CIA_VER={cia_ver}', '-w', '/work/SlothSlot', image, 'bash', '-c', r'''
 set -e
 export PATH=$DEVKITARM/bin:$DEVKITPRO/tools/bin:$PATH
 printf -- '--atlas -f rgba8 -z auto\nui_bg.png\nui_leaves.png\nui_sloth.png\n' > ui.t3s
@@ -80,12 +82,12 @@ build_settings() {
         -specs=3dsx.specs /settings/main.c ui_t3x.o "$@" -L"$DEVKITPRO/libctru/lib" -lcitro2d -lcitro3d -lctru -lm -o "$output"
 }
 build_settings SlothSlotApp.elf
-smdhtool --create "SlothSlot" "Insert a game card at HOME and it starts" "SlothSlot" icon.png SlothSlot.smdh
+smdhtool --create "SlothSlot" "Autoboot cartridges" "SlothSlot" icon.png SlothSlot.smdh
 3dsxtool SlothSlotApp.elf SlothSlot.3dsx --smdh=SlothSlot.smdh
 build_settings SlothSlotInstaller.elf -DSLOTHSLOT_INSTALLER /settings/installer.c
 bannertool makebanner -ci banner.cgfx -a banner.wav -o SlothSlot.bnr
 makerom -f cia -target t -rsf /settings/SlothSlot.rsf -o SlothSlot.cia -elf SlothSlotInstaller.elf \
-    -icon SlothSlot.smdh -banner SlothSlot.bnr -ver 1
+    -icon SlothSlot.smdh -banner SlothSlot.bnr -ver "$CIA_VER"
 ''')
 
 # 6. dist/: release files, matching unstripped ELFs, a reproducible SD ZIP and build info.

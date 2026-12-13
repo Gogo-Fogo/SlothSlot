@@ -1,6 +1,6 @@
 # SlothSlot: Autoboot cartridges
 
-I made SlothSlot for my New Nintendo 3DS XL. Insert a cartridge at the HOME Menu, and the game starts by itself about half a second later. It's a 616-byte Luma3DS patch for the HOME Menu, with a small app to turn it on or off. **Version 1.0.0 is out.**
+I made SlothSlot for my New Nintendo 3DS XL. Insert a cartridge at the HOME Menu, and the game starts by itself about half a second later. It's a 616-byte Luma3DS patch for the HOME Menu, with a small app to turn it on or off. **Version 1.0.1 is out.**
 
 [![On my New 3DS XL: a cartridge goes in at the HOME Menu and the game starts by itself](docs/demo.gif)](https://youtu.be/8PNbD6_YziA)
 
