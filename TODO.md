@@ -17,7 +17,7 @@ Checklist: `console/guides/seal-of-quality-and-dev-picks.md` in the workspace.
 - [x] Settings UI with touch, custom graphics and both screens.
 - [x] Stereoscopic 3D in the app (per-layer depth).
 - [x] Simple install: one CIA, which checks the Luma option and HOME version.
-- [x] AI disclosure and credits in the README; MIT license.
+- [x] "How it's made" (Claude Code in the pipeline) and credits in the README; MIT license.
 - [ ] App holds 60 FPS on the console with the 3D slider up (watch for stutter while the sloth animates).
 - [ ] Public GitHub repo (required by r/3dshomebrew rule 11) and a GitHub release with the CIA and SD ZIP.
 - [x] QR codes (FBI CIA and UniStore) in the README; the website shows the CIA code once `releaseUrl` is set. They resolve once the repo is public.
