@@ -1,152 +1,76 @@
-<p align="center"><a href="https://youtu.be/8PNbD6_YziA"><img src="docs/demo.gif" width="480" alt="On a New 3DS XL: a game card goes in at the HOME Menu and the game starts by itself"></a><br><sub>On my New 3DS XL. <a href="https://youtu.be/8PNbD6_YziA">Watch the full video on YouTube</a></sub></p>
+# SlothSlot on New 3DS
 
-<h1 align="center">SlothSlot</h1>
+I made SlothSlot for my New Nintendo 3DS XL. Insert a game card at the HOME Menu, and the game starts by itself about half a second later. It's a 616-byte Luma3DS patch for the HOME Menu, with a small app to turn it on or off. **Version 1.0.0 is out.**
 
-<p align="center">Insert a 3DS game card at the HOME Menu and SlothSlot starts it for you.</p>
+[![On my New 3DS XL: a game card goes in at the HOME Menu and the game starts by itself](docs/demo.gif)](https://youtu.be/8PNbD6_YziA)
 
-<p align="center">
-  <a href="https://github.com/Gogo-Fogo/SlothSlot/releases/latest"><img src="https://img.shields.io/github/v/release/Gogo-Fogo/SlothSlot?label=release&color=7fd19b" alt="Latest release"></a>
-  <a href="https://github.com/Gogo-Fogo/SlothSlot/releases"><img src="https://img.shields.io/github/downloads/Gogo-Fogo/SlothSlot/total?color=7fd19b" alt="Downloads"></a>
-  <img src="https://img.shields.io/badge/3DS-USA%2011.17.0--50U-2b5c45" alt="USA 11.17.0-50U">
-  <img src="https://img.shields.io/badge/Luma3DS-game%20patching-2b5c45" alt="Needs Luma3DS game patching">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Gogo-Fogo/SlothSlot?color=2b5c45" alt="MIT license"></a>
-</p>
-
-<table align="center">
-  <tr>
-    <td align="center"><img src="docs/app.png" width="300" alt="The SlothSlot app on both screens"><br><sub>The app in Azahar. On the console the text uses the system font.</sub></td>
-    <td align="center" width="260">
-      <img src="docs/qr-cia.png" width="200" alt="QR code for the latest SlothSlot.cia"><br>
-      <b>Scan in FBI</b><br>
-      <sub>Remote Install → Scan QR Code</sub><br><br>
-      <a href="https://github.com/Gogo-Fogo/SlothSlot/releases/latest"><b>Download the latest release</b></a><br>
-      <sub>Then open SlothSlot from the HOME Menu and press A.</sub>
-    </td>
-  </tr>
-</table>
-
-| | |
-|---|---|
-| Type | HOME Menu patch (`code.ips`, 616 bytes) and an on/off app |
-| Install | `.cia` (recommended) or SD-card ZIP with a `.3dsx` app |
-| Size | CIA 585 KB; installed on the SD card about 600 KB |
-| Console | Tested on a New 3DS XL. The app also runs in Azahar's Old 3DS mode; the HOME patch is untested on an Old 3DS |
-| System | USA 11.17.0-50U only, Luma3DS with game patching on |
-| While you play | Doesn't run in the background: it only works inside the HOME Menu |
-| App | 60 FPS (vsync), stereoscopic 3D, touch and buttons, both screens |
-| HOME Menu | Spinning 3D banner and jingle |
-| Online | None |
-| AI use | Claude Code is part of the pipeline; see [How it's made](#how-its-made) |
-
-SlothSlot is a small Luma3DS patch for the HOME Menu. When you insert a card, the HOME Menu already moves its cursor to the card. SlothSlot then presses "open" on it, the same way the A button does. It doesn't touch the input service, the screen or any other system module.
-
-> [!IMPORTANT]
-> The patch only works on the **USA HOME Menu v30720 (system 11.17.0-50U)**. Luma applies it without checking the version, so on any other version the HOME Menu would crash at boot. The app checks the version before installing and refuses otherwise. Tested on one New 3DS XL.
-
-## Why a HOME Menu patch
-
-The first version was a replacement input module built on Rehid. It watched the screen for the card's icon and tapped it for you. Rebuilding it inside the HOME Menu fixed its practical problems:
-
-| | First version (input module) | Now (HOME Menu patch) |
-|---|---|---|
-| Time to start | Up to about ten seconds | 0.6 seconds after HOME sees the card |
-| Size | 72 KB module plus an IR patch | 616 bytes |
-| During your games | Ran inside the input driver every game uses | Nothing extra runs |
-| Holding buttons or the Circle Pad | Cancelled the launch | Ignored; the cursor goes back to the card |
-| How it finds the card | Matched the screen: 184 of 225 test frames | HOME's own record of the card |
-| Other input mods (Rehid and others) | Couldn't be installed together | No clash |
-| Luma options | External modules and game patching | Game patching only |
-| If something goes wrong | Buttons could stop working everywhere | Only HOME is affected; hold SELECT at boot to turn patching off |
-| Sharing | Blocked: Rehid has no license | All SlothSlot's own code |
-
-The trade-off: the patch hooks exact places in one HOME Menu version, so each region and HOME update needs its own support (see [After a system update](#after-a-system-update)).
+[Watch on YouTube](https://youtu.be/8PNbD6_YziA)
 
 ## Install
 
-You need Luma3DS with **Enable game patching** turned on. Hold **SELECT** while powering on, turn it on, then press **START** to save and boot.
+<img src="docs/qr-cia.png" width="180" align="right" alt="QR code for the latest SlothSlot.cia">
 
-**With the CIA (recommended)**
+You need Luma3DS with **Enable game patching** turned on, and the **USA HOME Menu (System Settings shows 11.17.0-50U)**. To turn the option on, hold **SELECT** while powering on, select it, then press **START** to save and boot.
 
-1. Install `SlothSlot.cia` with FBI.
+1. Scan the QR code with FBI (**Remote Install → Scan QR Code**), or install `SlothSlot.cia` from the [latest release](https://github.com/Gogo-Fogo/SlothSlot/releases/latest).
 2. Open **SlothSlot** from the HOME Menu. It checks the Luma option and your HOME Menu version.
 3. Press **A** to install. The app writes the patch to a temporary file, checks it, and only then puts it in place.
 4. Press **X** to restart now, or restart later. The patch loads at boot.
 
-**With a QR code**
+> [!IMPORTANT]
+> Luma applies the patch without checking the version, so on any other HOME Menu the console would crash at boot. The app refuses to install on any other version. EUR and JPN need their own addresses; see [DEVELOPING.md](DEVELOPING.md).
 
-In FBI, choose **Remote Install → Scan QR Code** and scan the QR code at the top of this page. It always downloads the latest release. Then continue from step 2.
+**Universal-Updater:** add the store with [this QR code](docs/qr-unistore.png) or `https://raw.githubusercontent.com/Gogo-Fogo/SlothSlot/main/SlothSlot.unistore`. It shows when a new version is out.
 
-In [Universal-Updater](https://github.com/Universal-Team/Universal-Updater), you can add the SlothSlot store with [this QR code](docs/qr-unistore.png) or the URL `https://raw.githubusercontent.com/Gogo-Fogo/SlothSlot/main/SlothSlot.unistore`. Universal-Updater shows when a new version is out.
+**SD card:** only if System Settings shows 11.17.0-50U. Extract `SlothSlot-<version>-SD.zip` to the root of the SD card. It holds the patch (`luma/titles/0004003000008F02/code.ips`), the on/off app for the Homebrew Launcher (`3ds/SlothSlot/SlothSlot.3dsx`) and the license. If `luma/titles/0004003000008F02/code.ips` already exists, another HOME Menu patch is installed. Stop there: only one can be used.
 
-**With the SD card**
+## Using it
 
-Only if System Settings shows **11.17.0-50U**. Extract `SlothSlot-<version>-SD.zip` to the root of the SD card. It contains:
+Go to the HOME Menu with the slot empty, then insert a 3DS game card. It still works while you're scrolling. Holding buttons or the Circle Pad doesn't stop it: if they moved the cursor, SlothSlot puts it back on the card first. If you open another app right after inserting, that app wins. A card that's already in at boot isn't launched; take it out and insert it again.
 
-- `luma/titles/0004003000008F02/code.ips` (the HOME Menu patch)
-- `3ds/SlothSlot/SlothSlot.3dsx` (the on/off app, for the Homebrew Launcher)
-- `3ds/SlothSlot/LICENSE.txt`
+It waits for screen transitions to finish. It does nothing if a folder is open, if 2.5 seconds pass without a chance to launch, or while a game or app is running.
 
-If `luma/titles/0004003000008F02/code.ips` already exists, another HOME Menu patch is installed. Stop: only one can be used.
+Open the **SlothSlot** app to turn it off or on. Tap the switch or press **A**. It takes effect at the next insertion, with no restart. **Y** twice uninstalls, **X** restarts, and **B** exits. The sloth stays awake while auto-launch is on and dozes off when it's off.
 
-## Use
+## Design notes
 
-Go to the HOME Menu with the slot empty, then insert a 3DS game card. The game starts after about half a second.
+- **Inside the HOME Menu, not the input driver.** The first version replaced the console's input module and tapped the card's icon for you. The patch now calls HOME's own "open" routine, the one the A button uses. It doesn't run in the background, so games run exactly as before. If something goes wrong, only HOME is affected, and holding SELECT at boot turns patching off.
+- **0.6 seconds, not ten.** The old module watched the screen and recognised the card in 184 of 225 test frames. The patch reads HOME's own record of the card and starts it 0.6 seconds after HOME sees it.
+- **616 bytes.** The old module was 72 KB plus an IR patch. The patch is small enough to check by hand. It clashes with no input mod, and it needs only Luma's game patching.
+- **Safe installs.** The app never replaces or removes a file it doesn't recognise. It updates an earlier SlothSlot patch in place and removes the old AutoCart/SlothSlot input module only when the files match known builds.
+- **One version at a time.** The patch hooks exact addresses in one HOME Menu version, so each region and HOME update needs its own support.
 
-- **Holding buttons or the Circle Pad doesn't stop it.** If they moved the cursor, SlothSlot puts it back on the card first.
-- **Opening something else first wins.** If you open another app right after inserting, the card isn't launched.
-- **A card that's already in at boot isn't launched.** Remove it and insert it again.
-- It waits for screen transitions to finish. It does nothing if a folder is open, if 2.5 seconds pass without a chance to launch, or while a game or app is running.
+## Screenshots
 
-## Settings
+| The app, in Azahar | The 3D banner on the HOME Menu |
+| --- | --- |
+| ![The SlothSlot app on both screens](docs/app.png) | ![The sloth spins in front of a dark leafy panel](docs/banner.gif) |
 
-<p align="center"><img src="docs/banner.gif" width="448" alt="SlothSlot's 3D HOME Menu banner: the sloth spins in front of a dark leafy panel"><br><sub>The app's 3D banner on the HOME Menu.</sub></p>
-
-Open **SlothSlot** from the HOME Menu (CIA) or the Homebrew Launcher (3DSX). Press the buttons or tap them on the touch screen. The top screen works with the 3D slider: the background sits behind the screen and the sloth pops out. The sloth is awake while auto-launch is on and dozes off when it's off.
-
-| Button | Action |
-|---|---|
-| **A** | Turn auto-launch on or off. Takes effect at the next insertion, no restart needed. |
-| **Y** | Uninstall (CIA only). Press **Y** a second time to confirm. |
-| **X** | Restart now (CIA only, after installing, updating or uninstalling). |
-| **B** | Exit. |
-
-The switch is the file `/3ds/SlothSlot/disabled`: present means off.
-
-The CIA updates an earlier SlothSlot patch in place. It also removes the old AutoCart/SlothSlot input module (`/luma/sysmodules/0004013000001D02.cxi` and `0004013000003302.ips`), but only when it recognises the files. It never replaces or removes files it doesn't recognise.
+*On the console, the app's text uses the system font.*
 
 ## After a system update
 
-A system update can replace the HOME Menu. If it does, open the SlothSlot app **before restarting**: it shows that the HOME Menu is no longer supported. Press **Y** twice to remove the patch.
+A system update can replace the HOME Menu. If it does, open the SlothSlot app **before restarting**. It will say that the HOME Menu is no longer supported. Press **Y** twice to remove the patch.
 
 If the HOME Menu already crashes at boot, power off, put the SD card in a PC and delete `/luma/titles/0004003000008F02/code.ips`.
 
-## Remove
-
-Open the CIA app, press **Y** twice, and restart. Then delete the app in System Settings → Data Management if you like.
-
-By hand: power off, take out the SD card and delete `/luma/titles/0004003000008F02/code.ips` and `/3ds/SlothSlot/`.
+To remove SlothSlot, open the app, press **Y** twice and restart. You can then delete the app in System Settings → Data Management. By hand, delete `/luma/titles/0004003000008F02/code.ips` and `/3ds/SlothSlot/` from the SD card.
 
 ## Limits
 
-- USA HOME Menu v30720 only. Other regions and versions need their own addresses (see [DEVELOPING.md](DEVELOPING.md)).
-- If the game needs an update and the console can't reach the update server, the 3DS shows its usual error (for example 005-4270 on a region-changed console). Install the update with FBI or hShop, or turn wireless off.
+- USA HOME Menu 11.17.0-50U only. Tested on a New 3DS XL. The app also runs in Azahar's Old 3DS mode, but I haven't tested the patch on a real Old 3DS.
+- If the game needs an update and the console can't reach the update server, the 3DS shows its usual error (for example 005-4270 on a region-changed console). Install the update with FBI, or turn wireless off.
 - Removing a card while its game is running crashes the game, as it does without SlothSlot.
 
-## Credits
+## Tools and credits
 
-- [Luma3DS](https://github.com/LumaTeam/Luma3DS) applies the patch to the HOME Menu at boot.
-- The app uses [libctru](https://github.com/devkitPro/libctru), [citro2d](https://github.com/devkitPro/citro2d) and [citro3d](https://github.com/devkitPro/citro3d) (zlib license), built with devkitARM, makerom, bannertool and tex3ds.
-- The 3D banner (the sloth spinning in front of a dark panel) is converted to CGFX with
-  [pycgfx](https://github.com/skyfloogle/pycgfx) by Floogle (MIT). All art and sound are drawn by `settings/make_art.py`.
+Built with [devkitARM](https://devkitpro.org/), [libctru](https://github.com/devkitPro/libctru), [citro2d](https://github.com/devkitPro/citro2d), [citro3d](https://github.com/devkitPro/citro3d) and [tex3ds](https://github.com/devkitPro/tex3ds), packaged with [makerom](https://github.com/3DSGuy/Project_CTR) and [bannertool](https://github.com/carstene1ns/3ds-bannertool), and tested in [Azahar](https://azahar-emu.org/) and on a New 3DS XL. I dump the HOME Menu with [GodMode9](https://github.com/d0k3/GodMode9) and use [Ghidra](https://ghidra-sre.org/) for reverse engineering. Development uses an AI-assisted pipeline with [Claude Code](https://claude.com/claude-code).
 
-## How it's made
+- [Luma3DS](https://github.com/LumaTeam/Luma3DS): applies the patch to the HOME Menu at boot.
+- [pycgfx](https://github.com/skyfloogle/pycgfx) by skyfloogle: converts the spinning 3D banner to CGFX (MIT).
 
-I dump the HOME Menu from my console with GodMode9 and inspect it in Ghidra to find the hook points. The app uses libctru, citro2d and citro3d. I build with devkitARM in Docker, make the banner with pycgfx, package with makerom and bannertool, and test builds in Azahar and on my New 3DS XL.
+The art and sound are drawn by `settings/make_art.py`. SlothSlot is MIT licensed; see [LICENSE](LICENSE). To build it yourself, see [DEVELOPING.md](DEVELOPING.md).
 
-Claude Code is part of the pipeline: it helps me find the hooks, write the patch and the app, and generate the art and sound.
+Use **Watch → Custom → Releases** on GitHub to hear about new versions.
 
-## License
-
-MIT; see [LICENSE](LICENSE).
-
-Building and testing: [DEVELOPING.md](DEVELOPING.md).
+[SlothSlot on Gogo's Tools](https://gogo-fogo.github.io/gogos-ports/tools.html) · [tsvetanski.com](https://www.tsvetanski.com/)

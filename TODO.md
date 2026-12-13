@@ -24,7 +24,7 @@ Checklist: `console/guides/seal-of-quality-and-dev-picks.md` in the workspace.
 - [x] UniStore entry (`SlothSlot.unistore`).
 - [x] App runs in Azahar's Old 3DS mode (start, toggle, touch, animations).
 - [ ] Old 3DS hardware test of the HOME patch, EUR/JPN HOME support.
-- [ ] Post to the Seal thread with the at-a-glance details from the README.
+- [ ] Post to the Seal thread with the megalist details (install type, size, perf, 3D, dual screen, online, AI use).
 
 ## Test on the console
 
