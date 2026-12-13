@@ -50,6 +50,7 @@ The script:
 1. Runs `test.cpp` in `devkitpro/devkitarm:20260610` and stops on failure.
 2. Builds the HOME patch into `../.local/SlothSlot/romfs/code.ips`. That folder is deleted and recreated every build, so keep QA runs elsewhere.
 3. Draws the art, copies the README images to `docs/`, and builds the app, installer, banner and CIA.
+   `docs/banner.gif` (cut from the site's banner render) and `docs/social.png` (the GitHub link preview, uploaded in the repo settings) are made by hand.
 4. Writes `dist/`: `code.ips`, `code.lst` (patch disassembly), `SlothSlot.3dsx`, `SlothSlot.cia`, `SlothSlot-<version>-SD.zip`, the unstripped ELFs, `BUILDINFO.txt` (source commit, HOME `code.bin` hash, Docker image ID) and `SHA256SUMS`.
 
 Everything except the CIA is reproducible byte for byte. The CIA gets a new random ticket on each build, so compare its contents with ctrtool instead (run ctrtool from PowerShell; under Git Bash it prints nothing).

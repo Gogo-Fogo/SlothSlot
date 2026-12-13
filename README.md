@@ -1,10 +1,29 @@
-<p align="center"><img src="docs/icon.png" width="96" alt="SlothSlot icon"></p>
+<p align="center"><img src="docs/banner.gif" width="448" alt="SlothSlot's 3D HOME Menu banner: the sloth spins in front of a dark leafy panel"></p>
 
-# SlothSlot
+<h1 align="center">SlothSlot</h1>
 
-Insert a 3DS game card at the HOME Menu and SlothSlot starts it for you.
+<p align="center">Insert a 3DS game card at the HOME Menu and SlothSlot starts it for you.</p>
 
-<p align="center"><img src="docs/app.png" width="400" alt="The SlothSlot app on both screens"><br><sub>The app in Azahar. On the console the text uses the system font.</sub></p>
+<p align="center">
+  <a href="https://github.com/Gogo-Fogo/SlothSlot/releases/latest"><img src="https://img.shields.io/github/v/release/Gogo-Fogo/SlothSlot?label=release&color=7fd19b" alt="Latest release"></a>
+  <a href="https://github.com/Gogo-Fogo/SlothSlot/releases"><img src="https://img.shields.io/github/downloads/Gogo-Fogo/SlothSlot/total?color=7fd19b" alt="Downloads"></a>
+  <img src="https://img.shields.io/badge/3DS-USA%2011.17.0--50U-2b5c45" alt="USA 11.17.0-50U">
+  <img src="https://img.shields.io/badge/Luma3DS-game%20patching-2b5c45" alt="Needs Luma3DS game patching">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Gogo-Fogo/SlothSlot?color=2b5c45" alt="MIT license"></a>
+</p>
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/app.png" width="300" alt="The SlothSlot app on both screens"><br><sub>The app in Azahar. On the console the text uses the system font.</sub></td>
+    <td align="center" width="260">
+      <img src="docs/qr-cia.png" width="200" alt="QR code for the latest SlothSlot.cia"><br>
+      <b>Scan in FBI</b><br>
+      <sub>Remote Install → Scan QR Code</sub><br><br>
+      <a href="https://github.com/Gogo-Fogo/SlothSlot/releases/latest"><b>Download the latest release</b></a><br>
+      <sub>Then open SlothSlot from the HOME Menu and press A.</sub>
+    </td>
+  </tr>
+</table>
 
 | | |
 |---|---|
@@ -55,9 +74,7 @@ You need Luma3DS with **Enable game patching** turned on. Hold **SELECT** while 
 
 **With a QR code**
 
-<img src="docs/qr-cia.png" width="160" alt="QR code for SlothSlot.cia" align="right">
-
-In FBI, choose **Remote Install → Scan QR Code** and scan this code. It always downloads the latest release. Then continue from step 2.
+In FBI, choose **Remote Install → Scan QR Code** and scan the QR code at the top of this page. It always downloads the latest release. Then continue from step 2.
 
 In [Universal-Updater](https://github.com/Universal-Team/Universal-Updater), you can add the SlothSlot store with [this QR code](docs/qr-unistore.png) or the URL `https://raw.githubusercontent.com/Gogo-Fogo/SlothSlot/main/SlothSlot.unistore`. Universal-Updater shows when a new version is out.
 
