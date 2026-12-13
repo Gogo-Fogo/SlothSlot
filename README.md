@@ -1,4 +1,4 @@
-<p align="center"><a href="https://gogo-fogo.github.io/gogos-ports/tools.html"><img src="docs/demo.gif" width="480" alt="On a New 3DS XL: a game card goes in at the HOME Menu and the game starts by itself"></a><br><sub>On my New 3DS XL. <a href="https://github.com/Gogo-Fogo/SlothSlot/releases/download/v1.0.0/SlothSlot-demo.mp4">Full video (40 s)</a></sub></p>
+<p align="center"><a href="https://youtu.be/8PNbD6_YziA"><img src="docs/demo.gif" width="480" alt="On a New 3DS XL: a game card goes in at the HOME Menu and the game starts by itself"></a><br><sub>On my New 3DS XL. <a href="https://youtu.be/8PNbD6_YziA">Watch the full video on YouTube</a></sub></p>
 
 <h1 align="center">SlothSlot</h1>
 
@@ -141,9 +141,9 @@ By hand: power off, take out the SD card and delete `/luma/titles/0004003000008F
 
 ## How it's made
 
-I use Claude Code to help find the hook points in the HOME Menu, write the patch and the app, and generate the art and sound. I use GodMode9 to dump the HOME Menu from my console and Ghidra to inspect it.
+I dump the HOME Menu from my console with GodMode9 and inspect it in Ghidra to find the hook points. The app uses libctru, citro2d and citro3d. I build with devkitARM in Docker, make the banner with pycgfx, package with makerom and bannertool, and test builds in Azahar and on my New 3DS XL.
 
-The app uses libctru, citro2d and citro3d. I build with devkitARM in Docker, make the banner with pycgfx, package with makerom and bannertool, and test builds in Azahar and on my New 3DS XL.
+Claude Code is part of the pipeline: it helps me find the hooks, write the patch and the app, and generate the art and sound.
 
 ## License
 
