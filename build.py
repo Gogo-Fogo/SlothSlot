@@ -104,7 +104,8 @@ for elf in elfs:
     shutil.copy(work / elf.name, elf)
 bundle = out / f'SlothSlot-{version}-SD.zip'
 with zipfile.ZipFile(bundle, 'w', zipfile.ZIP_DEFLATED) as zip_out:
-    for source, name in [(ips, 'luma/titles/0004003000008F02/code.ips'), (app, f'3ds/SlothSlot/{app.name}')]:
+    for source, name in [(ips, 'luma/titles/0004003000008F02/code.ips'), (app, f'3ds/SlothSlot/{app.name}'),
+                         (root / 'LICENSE', '3ds/SlothSlot/LICENSE.txt')]:
         info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
         info.external_attr = 0o644 << 16
         info.compress_type = zipfile.ZIP_DEFLATED

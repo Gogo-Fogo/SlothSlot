@@ -67,6 +67,7 @@ Only if System Settings shows **11.17.0-50U**. Extract `SlothSlot-<version>-SD.z
 
 - `luma/titles/0004003000008F02/code.ips` (the HOME Menu patch)
 - `3ds/SlothSlot/SlothSlot.3dsx` (the on/off app, for the Homebrew Launcher)
+- `3ds/SlothSlot/LICENSE.txt`
 
 If `luma/titles/0004003000008F02/code.ips` already exists, another HOME Menu patch is installed. Stop: only one can be used.
 
