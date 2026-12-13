@@ -1,8 +1,8 @@
 # SlothSlot: Autoboot cartridges
 
-I made SlothSlot for my New Nintendo 3DS XL. Insert a game card at the HOME Menu, and the game starts by itself about half a second later. It's a 616-byte Luma3DS patch for the HOME Menu, with a small app to turn it on or off. **Version 1.0.0 is out.**
+I made SlothSlot for my New Nintendo 3DS XL. Insert a cartridge at the HOME Menu, and the game starts by itself about half a second later. It's a 616-byte Luma3DS patch for the HOME Menu, with a small app to turn it on or off. **Version 1.0.0 is out.**
 
-[![On my New 3DS XL: a game card goes in at the HOME Menu and the game starts by itself](docs/demo.gif)](https://youtu.be/8PNbD6_YziA)
+[![On my New 3DS XL: a cartridge goes in at the HOME Menu and the game starts by itself](docs/demo.gif)](https://youtu.be/8PNbD6_YziA)
 
 [Watch on YouTube](https://youtu.be/8PNbD6_YziA)
 
@@ -26,7 +26,7 @@ You need Luma3DS with **Enable game patching** turned on, and the **USA HOME Men
 
 ## Using it
 
-Go to the HOME Menu with the slot empty, then insert a 3DS game card. It still works while you're scrolling. Holding buttons or the Circle Pad doesn't stop it: if they moved the cursor, SlothSlot puts it back on the card first. If you open another app right after inserting, that app wins. A card that's already in at boot isn't launched; take it out and insert it again.
+Go to the HOME Menu with the slot empty, then insert a 3DS cartridge. It still works while you're scrolling. Holding buttons or the Circle Pad doesn't stop it: if they moved the cursor, SlothSlot puts it back on the cartridge first. If you open another app right after inserting, that app wins. A cartridge that's already in at boot isn't launched; take it out and insert it again.
 
 It waits for screen transitions to finish. It does nothing if a folder is open, if 2.5 seconds pass without a chance to launch, or while a game or app is running.
 
@@ -34,8 +34,8 @@ Open the **SlothSlot** app to turn it off or on. Tap the switch or press **A**. 
 
 ## Design notes
 
-- **Inside the HOME Menu, not the input driver.** The first version replaced the console's input module and tapped the card's icon for you. The patch now calls HOME's own "open" routine, the one the A button uses. It doesn't run in the background, so games run exactly as before. If something goes wrong, only HOME is affected, and holding SELECT at boot turns patching off.
-- **0.6 seconds, not ten.** The old module watched the screen and recognised the card in 184 of 225 test frames. The patch reads HOME's own record of the card and starts it 0.6 seconds after HOME sees it.
+- **Inside the HOME Menu, not the input driver.** The first version replaced the console's input module and tapped the cartridge's icon for you. The patch now calls HOME's own "open" routine, the one the A button uses. It doesn't run in the background, so games run exactly as before. If something goes wrong, only HOME is affected, and holding SELECT at boot turns patching off.
+- **0.6 seconds, not ten.** The old module watched the screen and recognised the cartridge in 184 of 225 test frames. The patch reads HOME's own record of the cartridge and starts it 0.6 seconds after HOME sees it.
 - **616 bytes.** The old module was 72 KB plus an IR patch. The patch is small enough to check by hand. It clashes with no input mod, and it needs only Luma's game patching.
 - **Safe installs.** The app never replaces or removes a file it doesn't recognise. It updates an earlier SlothSlot patch in place and removes the old AutoCart/SlothSlot input module only when the files match known builds.
 - **One version at a time.** The patch hooks exact addresses in one HOME Menu version, so each region and HOME update needs its own support.
@@ -60,7 +60,7 @@ To remove SlothSlot, open the app, press **Y** twice and restart. You can then d
 
 - USA HOME Menu 11.17.0-50U only. Tested on a New 3DS XL. The app also runs in Azahar's Old 3DS mode, but I haven't tested the patch on a real Old 3DS.
 - If the game needs an update and the console can't reach the update server, the 3DS shows its usual error (for example 005-4270 on a region-changed console). Install the update with FBI, or turn wireless off.
-- Removing a card while its game is running crashes the game, as it does without SlothSlot.
+- Removing a cartridge while its game is running crashes the game, as it does without SlothSlot.
 
 ## Tools and credits
 

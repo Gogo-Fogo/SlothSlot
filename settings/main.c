@@ -184,8 +184,8 @@ static Message buildMessage(const Status* s) {
     case INSTALL_READY: break;
     }
 #endif
-    if (s->enabled) SAY(MUTED, "Insert a game card at the HOME Menu.");
-    SAY(MUTED, "Auto-launch is off. The game card waits for you.");
+    if (s->enabled) SAY(MUTED, "Insert a cartridge at the HOME Menu.");
+    SAY(MUTED, "Auto-launch is off. The cartridge waits for you.");
 #undef SAY
 }
 
@@ -376,7 +376,7 @@ static void drawTop(const Status* s) {
     text("SlothSlot", dx(160, 1.5f), 14, 1.0f, CREAM, 0);
     text("v" SLOTHSLOT_VERSION_STRING, dx(388, 1.5f), 26, 0.45f, MUTED, C2D_AlignRight);
 
-    // The auto-launch card with its switch.
+    // The auto-launch panel with its switch.
     float cx = dx(158, 2.5f), cy = 58;
     u32 edge = mix(PANEL_EDGE, withAlpha(GREEN, 0.9f), a->flash);
     roundRect(cx - 1, cy - 1, 232, 66, 13, edge);
@@ -507,7 +507,7 @@ static void drawHero(const Action* act, Rect r0, float press, float in, const St
     text(note, r.x + 86, r.y + 52, 0.45f, withAlpha(ink, 0.75f * in), 0);
 }
 
-// "At HOME" > "Insert a card" > "It starts": the steps light up in turn while auto-launch is on.
+// "At HOME" > "Insert cartridge" > "It starts": the steps light up in turn while auto-launch is on.
 static void drawSteps(const Status* s, float in) {
     const Anim* a = &anim;
     Rect p = {12, 112, 296, 68};
@@ -517,7 +517,7 @@ static void drawSteps(const Status* s, float in) {
     float cycle = fmodf(a->t / 1.1f, 3.0f);
     int active = on ? (int)cycle : -1;
     float phase = cycle - (int)cycle;
-    static const char* captions[3] = {"At HOME", "Insert a card", "It starts"};
+    static const char* captions[3] = {"At HOME", "Insert cartridge", "It starts"};
     float cw = p.w / 3;
     for (int i = 0; i < 3; i++) {
         float cx = p.x + cw * (i + 0.5f), cy = p.y + 24;
@@ -528,7 +528,7 @@ static void drawSteps(const Status* s, float in) {
             C2D_DrawTriangle(cx - 13, cy - 1, c, cx + 13, cy - 1, c, cx, cy - 13, c, 0.5f);
             C2D_DrawRectSolid(cx - 9, cy - 1, 0.5f, 18, 13, c);
             C2D_DrawRectSolid(cx - 3, cy + 4, 0.5f, 6, 8, hole);
-        } else if (i == 1) {  // a card sliding into the slot
+        } else if (i == 1) {  // a cartridge sliding into the slot
             float drop = lit ? easeOut(phase / 0.6f) * 8 : 0;
             roundRect(cx - 9, cy - 14 + drop, 18, 17, 3, c);
             C2D_DrawRectSolid(cx - 5, cy - 11 + drop, 0.5f, 10, 6, hole);
