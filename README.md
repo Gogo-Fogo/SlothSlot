@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.gif" width="448" alt="SlothSlot's 3D HOME Menu banner: the sloth spins in front of a dark leafy panel"></p>
+<p align="center"><a href="https://gogo-fogo.github.io/gogos-ports/tools.html"><img src="docs/demo.gif" width="480" alt="On a New 3DS XL: a game card goes in at the HOME Menu and the game starts by itself"></a><br><sub>On my New 3DS XL. <a href="https://github.com/Gogo-Fogo/SlothSlot/releases/download/v1.0.0/SlothSlot-demo.mp4">Full video (40 s)</a></sub></p>
 
 <h1 align="center">SlothSlot</h1>
 
@@ -98,6 +98,8 @@ Go to the HOME Menu with the slot empty, then insert a 3DS game card. The game s
 - It waits for screen transitions to finish. It does nothing if a folder is open, if 2.5 seconds pass without a chance to launch, or while a game or app is running.
 
 ## Settings
+
+<p align="center"><img src="docs/banner.gif" width="448" alt="SlothSlot's 3D HOME Menu banner: the sloth spins in front of a dark leafy panel"><br><sub>The app's 3D banner on the HOME Menu.</sub></p>
 
 Open **SlothSlot** from the HOME Menu (CIA) or the Homebrew Launcher (3DSX). Press the buttons or tap them on the touch screen. The top screen works with the 3D slider: the background sits behind the screen and the sloth pops out. The sloth is awake while auto-launch is on and dozes off when it's off.
 
