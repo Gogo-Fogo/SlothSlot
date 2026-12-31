@@ -4,12 +4,12 @@
 
 | Path | What it is |
 |---|---|
-| `homepatch/sloth_home.s` | The HOME Menu patch: three hooks and the on/off check, assembled into a code cave |
+| `homepatch/sloth_home.s` | HOME Menu cartridge event and idle hooks, including the on/off check |
 | `homepatch/build_home_patch.py` | Checks the HOME `code.bin`, assembles the patch, writes `code.ips` |
 | `src/setting.h`, `src/version.h` | SD paths, on/off setting, version, supported HOME Menu |
 | `settings/main.c` | The SlothSlot app (3DSX and CIA): citro2d UI, stereoscopic top screen, touch buttons |
 | `settings/installer.c` | CIA-only installer: HOME version check, staging, upgrade, rollback, uninstall |
-| `settings/sha256.h`, `settings/lumaconfig.h` | Header-only helpers, tested on the host |
+| `settings/sha256.h`, `settings/lumaconfig.h`, `settings/ipspatch.h` | Header-only helpers, tested on the host |
 | `settings/make_art.py` | Icon, banner textures, banner chime (stereo 32000 Hz or HOME plays it silent) and the app's UI layers (packed into `ui.t3x`) |
 | `settings/make_banner.py` | 3D banner model: sloth sprite spinning in front of a dark panel, converted with pycgfx |
 | `build.py` | Tests, builds the patch and the app into `dist/` |
@@ -18,15 +18,14 @@
 
 ## How the patch works
 
-Luma loads `/luma/titles/0004003000008F02/code.ips` into the HOME Menu at boot. The patch is position-dependent code in the free space after `.text` (0x305180), plus three `bl` hooks:
+Luma loads `/luma/titles/0004003000008F02/code.ips` into the HOME Menu at boot. In v1.1 the patch uses the end of the padding after `.text` (0x305D10–0x305FFF), leaving the earlier space available to patches such as 3DS Home Menu Battery.
 
 | Address | Replaces | Hook |
 |---|---|---|
-| 0x2968E8 | `nop` after stock HOME moves the cursor to a newly inserted card | `sloth_arm`: if the slot was seen empty since the last insertion and `/3ds/SlothSlot/disabled` is missing, start a countdown |
-| 0x2968F4 | `nop` on the card-removed branch | `sloth_empty`: remember the slot was empty, cancel any countdown |
-| 0x296A4C | `ldr r0, =0x3fd4` in the idle-only block of the menu frame update | `sloth_idle`: after 0.6 s with no transition running, check the card is still valid and the menu is in the card's folder, re-select the card if the cursor moved, then call the A-button confirm routine (`0x1D8C10`) and return 0 from the frame update. Gives up after 2.5 s. |
+| 0x1F2BC0 | `mov r8, #0` in cartridge refresh | `sloth_event` records insertions and clears pending work on removal. |
+| 0x296A4C | `ldr r0, =0x3fd4` in the idle frame update | `sloth_idle` waits at least 0.6 seconds, selects the cartridge tile and calls HOME's confirm routine. It retries while the tile is loading, up to 10 seconds from insertion. |
 
-State lives in 8 bytes at 0x382F00, the unused tail of the last `.bss` page. The on/off check is one `FS:OpenFileDirectly` on HOME's own `fs:USER` session (object at 0x32EFC8, handle at +0x10). HOME has Direct SDMC access.
+State lives in 24 bytes at 0x382F00, the unused tail of the last `.bss` page. The on/off check uses HOME's own `fs:USER` session and is cached per insertion.
 
 Because the idle hook only runs while HOME is idle on the main menu, opening another app first naturally wins, and a launched game stops the countdown.
 
@@ -34,7 +33,7 @@ Because the idle hook only runs while HOME is idle on the main menu, opening ano
 
 ### Porting to another HOME Menu
 
-Dump that version's `code.bin` (for example with GodMode9), find the same five helpers and three hook sites, and add a second address table. The app would then need a per-version patch in its RomFS and a table in `version.h`.
+Dump that version's `code.bin` (for example with GodMode9), find the equivalent helpers and hook sites, and add a second address table. The app would then need a per-version patch in its RomFS and a table in `version.h`.
 
 ## Build
 
@@ -59,6 +58,8 @@ Everything except the CIA is reproducible byte for byte. The CIA gets a new rand
 
 - Bump `src/version.h`.
 - Add the previous release's `code.ips` SHA-256 to `knownPatches` in `settings/installer.c`, so the new CIA (and `install.py`, which reads the same list) can update it.
+- Bump the app version and store revision in `SlothSlot.unistore`. Keep the GitHub release asset named `SlothSlot.cia` so the store can download it.
+- Check the CIA title version with ctrtool before publishing. The Windows MakeROM 0.19.0 binary produced 1.0.0 when given the packed version 1040. Windows MakeROM 0.18.4 produced the expected 1.1.0.
 - Archive the `dist/` folder together with the release.
 
 ## Tests
@@ -67,7 +68,7 @@ Everything except the CIA is reproducible byte for byte. The CIA gets a new rand
 docker run --rm --network none -v "${PWD}:/work:ro" -w /work devkitpro/devkitarm:20260610 bash -c 'g++ -std=c++17 -O2 -Wall -Wextra -fsanitize=undefined,bounds test.cpp -o /tmp/test && /tmp/test'
 ```
 
-They cover SHA-256 test vectors and `config.ini` parsing. The patch itself can only be tested on hardware.
+They cover SHA-256 test vectors, `config.ini` parsing, and IPS merge, conflict and uninstall behavior. The HOME Menu launch path needs hardware validation.
 
 Confirmed on a New 3DS XL, USA 11.17.0-50U, 2026-12-12:
 
@@ -81,4 +82,4 @@ Confirmed on a New 3DS XL, USA 11.17.0-50U, 2026-12-12:
 
 ## Console testing over Wi-Fi
 
-`python install.py <3dsDL address> --usa-11.17` checks 3dsDL and `/luma/config.ini`, installs or updates the patch (never replacing a file it doesn't recognise), reads it back, and removes the old input module pair when both files match known builds. 3dsDL can't report the HOME Menu version, hence the flag. Exit 3dsDL to HOME before restarting: powering off from inside 3dsDL can end in a Luma exception screen.
+`python install.py <3dsDL address> --usa-11.17` checks 3dsDL and `/luma/config.ini`, installs or updates the patch, merges compatible IPS records and verifies the result. It removes older input module files that match known builds. Confirm the HOME Menu version first because 3dsDL can't report it. Exit 3dsDL to HOME before restarting.

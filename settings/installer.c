@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "installer.h"
+#include "ipspatch.h"
 #include "sha256.h"
 #include "version.h"
 
@@ -34,7 +35,10 @@ static const char* const knownIrPatches[] = {
     "f0ab2cb7579c0733199c2a6b96da2eb399e5fb1f05dd22849ce898b4b6e2a6f2",
 };
 
-typedef enum { FILE_MISSING, FILE_SAME, FILE_KNOWN, FILE_OTHER, FILE_FAILED } FileState;
+typedef enum { FILE_MISSING, FILE_SAME, FILE_MERGED, FILE_MERGEABLE, FILE_KNOWN, FILE_OTHER, FILE_FAILED } FileState;
+
+static bool otherPatchPresent;
+bool installerHasOtherPatch(void) { return otherPatchPresent; }
 
 static FS_Path path(const char* name) { return fsMakePath(PATH_ASCII, name); }
 
@@ -46,7 +50,68 @@ static bool listed(const u8 digest[32], const char* const* list, size_t count) {
     return false;
 }
 
-// Compare a file with the bundled bytes (may be NULL) and with a list of known hashes.
+// Read a file up to IPS_MAX_FILE_SIZE. Returns false on I/O error or oversize.
+static bool readWholeFile(FS_Archive sd, const char* name, u8** outBuf, u32* outSize) {
+    *outBuf = NULL;
+    *outSize = 0;
+    Handle file;
+    Result result = FSUSER_OpenFile(&file, sd, path(name), FS_OPEN_READ, 0);
+    if (R_FAILED(result)) return false;
+    u64 length = 0;
+    bool ok = R_SUCCEEDED(FSFILE_GetSize(file, &length)) && length <= IPS_MAX_FILE_SIZE;
+    u8* buf = ok ? (u8*)malloc(length ? (size_t)length : 1) : NULL;
+    if (ok && !buf) ok = false;
+    for (u64 offset = 0; ok && offset < length;) {
+        u32 count = length - offset < 16384 ? (u32)(length - offset) : 16384;
+        u32 read = 0;
+        if (R_FAILED(FSFILE_Read(file, &read, offset, buf + offset, count)) || read != count) { ok = false; break; }
+        offset += count;
+    }
+    FSFILE_Close(file);
+    if (!ok) { free(buf); return false; }
+    *outBuf = buf;
+    *outSize = (u32)length;
+    return true;
+}
+
+// Inspect the HOME Menu code.ips against our bundled patch (and known older standalone builds).
+// When the file is FILE_MERGEABLE or FILE_MERGED and altBuf != NULL, allocates the merged or
+// unmerged IPS into *altBuf / *altSize.
+static FileState checkHomePatch(FS_Archive sd, const u8* bytes, u32 size, u8** altBuf, size_t* altSize) {
+    if (altBuf) *altBuf = NULL;
+    if (altSize) *altSize = 0;
+    Handle file;
+    Result result = FSUSER_OpenFile(&file, sd, path(SLOTHSLOT_PATCH_PATH), FS_OPEN_READ, 0);
+    if (R_FAILED(result)) return R_SUMMARY(result) == RS_NOTFOUND ? FILE_MISSING : FILE_FAILED;
+    u64 length = 0;
+    if (R_FAILED(FSFILE_GetSize(file, &length))) { FSFILE_Close(file); return FILE_FAILED; }
+    FSFILE_Close(file);
+    if (length > IPS_MAX_FILE_SIZE) return FILE_OTHER;
+    u8* existing = NULL;
+    u32 existingSize = 0;
+    if (!readWholeFile(sd, SLOTHSLOT_PATCH_PATH, &existing, &existingSize)) return FILE_FAILED;
+
+    Sha256 sha;
+    u8 digest[32];
+    sha256Init(&sha);
+    sha256Update(&sha, existing, existingSize);
+    sha256Final(&sha, digest);
+
+    FileState state = FILE_OTHER;
+    if (existingSize == size && memcmp(existing, bytes, size) == 0) {
+        state = FILE_SAME;
+    } else if (listed(digest, knownPatches, sizeof(knownPatches) / sizeof(*knownPatches))) {
+        state = FILE_KNOWN;
+    } else {
+        IpsRelation rel = ipsAnalyze(existing, existingSize, bytes, size, altBuf, altSize);
+        if (rel == IPS_SAME) state = FILE_SAME;
+        else if (rel == IPS_MERGED) state = FILE_MERGED;
+        else if (rel == IPS_MERGEABLE) state = FILE_MERGEABLE;
+        else state = FILE_OTHER;
+    }
+    free(existing);
+    return state;
+}
 static FileState checkFile(FS_Archive sd, const char* name, const u8* bytes, u32 size,
                            const char* const* known, size_t knownCount) {
     Handle file;
@@ -109,19 +174,21 @@ static bool ensureDirectory(FS_Archive sd, const char* name) {
 
 typedef struct { FileState patch, module, irPatch; } Found;
 
-static Found scan(FS_Archive sd, const u8* bytes, u32 size) {
+static Found scan(FS_Archive sd, const u8* bytes, u32 size, u8** altBuf, size_t* altSize) {
     Found f;
-    f.patch = checkFile(sd, SLOTHSLOT_PATCH_PATH, bytes, size, knownPatches, COUNT(knownPatches));
+    f.patch = checkHomePatch(sd, bytes, size, altBuf, altSize);
     f.module = checkFile(sd, OLD_MODULE, NULL, 0, knownModules, COUNT(knownModules));
     f.irPatch = checkFile(sd, OLD_IR_PATCH, NULL, 0, knownIrPatches, COUNT(knownIrPatches));
     return f;
 }
 
 static InstallState summarize(Found f) {
+    otherPatchPresent = (f.patch == FILE_MERGED || f.patch == FILE_MERGEABLE);
     if (f.patch == FILE_FAILED || f.module == FILE_FAILED || f.irPatch == FILE_FAILED) return INSTALL_ERROR;
     if (f.patch == FILE_OTHER) return INSTALL_CONFLICT;
     bool oldModule = f.module == FILE_KNOWN;  // someone else's HID module can stay: no conflict
-    if (f.patch == FILE_SAME) return oldModule ? INSTALL_UPGRADE : INSTALL_READY;
+    if (f.patch == FILE_SAME || f.patch == FILE_MERGED) return oldModule ? INSTALL_UPGRADE : INSTALL_READY;
+    if (f.patch == FILE_MERGEABLE) return INSTALL_MERGE;
     if (f.patch == FILE_KNOWN || oldModule) return INSTALL_UPGRADE;
     return INSTALL_NEEDED;
 }
@@ -145,34 +212,48 @@ static bool writeTemp(FS_Archive sd, const u8* bytes, u32 size) {
         checkFile(sd, TEMP_PATH, bytes, size, NULL, 0) == FILE_SAME;
 }
 
-static InstallState install(FS_Archive sd, Found f, const u8* bytes, u32 size) {
-    if (f.patch != FILE_SAME) {
-        if (!ensureDirectory(sd, "/luma") || !ensureDirectory(sd, "/luma/titles") ||
-            !ensureDirectory(sd, SLOTHSLOT_PATCH_DIR) || !writeTemp(sd, bytes, size)) {
-            FSUSER_DeleteFile(sd, path(TEMP_PATH));
-            return INSTALL_ERROR;
-        }
-        if (f.patch == FILE_KNOWN) {
-            FSUSER_DeleteFile(sd, path(BACKUP_PATH));
-            if (R_FAILED(FSUSER_RenameFile(sd, path(SLOTHSLOT_PATCH_PATH), sd, path(BACKUP_PATH)))) {
-                FSUSER_DeleteFile(sd, path(TEMP_PATH));
-                return INSTALL_ERROR;
-            }
-        }
-        if (R_FAILED(FSUSER_RenameFile(sd, path(TEMP_PATH), sd, path(SLOTHSLOT_PATCH_PATH)))) {
-            if (f.patch == FILE_KNOWN) FSUSER_RenameFile(sd, path(BACKUP_PATH), sd, path(SLOTHSLOT_PATCH_PATH));
-            FSUSER_DeleteFile(sd, path(TEMP_PATH));
-            return INSTALL_ERROR;
-        }
+static bool replacePatchFile(FS_Archive sd, bool backupExisting, const u8* bytes, u32 size) {
+    if (!ensureDirectory(sd, "/luma") || !ensureDirectory(sd, "/luma/titles") ||
+        !ensureDirectory(sd, SLOTHSLOT_PATCH_DIR) || !writeTemp(sd, bytes, size)) {
+        FSUSER_DeleteFile(sd, path(TEMP_PATH));
+        return false;
+    }
+    if (backupExisting) {
         FSUSER_DeleteFile(sd, path(BACKUP_PATH));
+        if (R_FAILED(FSUSER_RenameFile(sd, path(SLOTHSLOT_PATCH_PATH), sd, path(BACKUP_PATH)))) {
+            FSUSER_DeleteFile(sd, path(TEMP_PATH));
+            return false;
+        }
+    }
+    if (R_FAILED(FSUSER_RenameFile(sd, path(TEMP_PATH), sd, path(SLOTHSLOT_PATCH_PATH)))) {
+        if (backupExisting) FSUSER_RenameFile(sd, path(BACKUP_PATH), sd, path(SLOTHSLOT_PATCH_PATH));
+        FSUSER_DeleteFile(sd, path(TEMP_PATH));
+        return false;
+    }
+    FSUSER_DeleteFile(sd, path(BACKUP_PATH));
+    return true;
+}
+
+static InstallState install(FS_Archive sd, Found f, const u8* bytes, u32 size, const u8* merged, size_t mergedSize) {
+    if (f.patch == FILE_MERGEABLE) {
+        if (!merged || !replacePatchFile(sd, true, merged, (u32)mergedSize)) return INSTALL_ERROR;
+        otherPatchPresent = true;
+    } else if (f.patch != FILE_SAME && f.patch != FILE_MERGED) {
+        if (!replacePatchFile(sd, f.patch == FILE_KNOWN, bytes, size)) return INSTALL_ERROR;
+        otherPatchPresent = false;
     }
     return removeOldModule(sd, f) ? INSTALL_READY : INSTALL_ERROR;
 }
 
-// Removes only files SlothSlot or AutoCart installed.
-static InstallState uninstall(FS_Archive sd, Found f) {
-    if ((f.patch == FILE_SAME || f.patch == FILE_KNOWN) && R_FAILED(FSUSER_DeleteFile(sd, path(SLOTHSLOT_PATCH_PATH))))
-        return INSTALL_ERROR;
+// Removes only files or IPS records SlothSlot or AutoCart installed.
+static InstallState uninstall(FS_Archive sd, Found f, const u8* stripped, size_t strippedSize) {
+    if (f.patch == FILE_MERGED) {
+        if (!stripped || !replacePatchFile(sd, true, stripped, (u32)strippedSize)) return INSTALL_ERROR;
+        otherPatchPresent = true;
+    } else if (f.patch == FILE_SAME || f.patch == FILE_KNOWN) {
+        if (R_FAILED(FSUSER_DeleteFile(sd, path(SLOTHSLOT_PATCH_PATH)))) return INSTALL_ERROR;
+        otherPatchPresent = false;
+    }
     if (!removeOldModule(sd, f)) return INSTALL_ERROR;
     FSUSER_DeleteDirectory(sd, path(SLOTHSLOT_PATCH_DIR));  // only succeeds when empty
     return INSTALL_NEEDED;
@@ -185,20 +266,25 @@ static InstallState run(Action action) {
     if (action == INSTALL && !supported) return INSTALL_UNSUPPORTED;
     u8* bytes = NULL;
     u32 size = 0;
+    u8* altBuf = NULL;
+    size_t altSize = 0;
     InstallState state = INSTALL_ERROR;
     FS_Archive sd;
     if (loadPatch(&bytes, &size) && R_SUCCEEDED(FSUSER_OpenArchive(&sd, ARCHIVE_SDMC, fsMakePath(PATH_EMPTY, NULL)))) {
-        Found f = scan(sd, bytes, size);
+        const bool needAlt = action == INSTALL || action == UNINSTALL;
+        Found f = scan(sd, bytes, size, needAlt ? &altBuf : NULL, needAlt ? &altSize : NULL);
         state = summarize(f);
         // A system update can replace the HOME Menu under an installed patch. Luma would still
         // apply it, so offer removal instead of install.
         if (!supported && state != INSTALL_ERROR)
             state = (state == INSTALL_READY || state == INSTALL_UPGRADE) ? INSTALL_STALE : INSTALL_UNSUPPORTED;
-        if (action == INSTALL && (state == INSTALL_NEEDED || state == INSTALL_UPGRADE)) state = install(sd, f, bytes, size);
+        if (action == INSTALL && (state == INSTALL_NEEDED || state == INSTALL_MERGE || state == INSTALL_UPGRADE))
+            state = install(sd, f, bytes, size, altBuf, altSize);
         else if (action == UNINSTALL && (state == INSTALL_READY || state == INSTALL_UPGRADE || state == INSTALL_STALE))
-            state = uninstall(sd, f);
+            state = uninstall(sd, f, altBuf, altSize);
         FSUSER_CloseArchive(sd);
     }
+    free(altBuf);
     free(bytes);
     return state;
 }

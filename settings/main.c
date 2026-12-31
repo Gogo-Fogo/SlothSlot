@@ -129,7 +129,7 @@ static int buildActions(const Status* s, Action* list) {
         addAction(list, &n, KEY_B, GLYPH_B, "Cancel", STYLE_NORMAL);
         return n;
     }
-    if (installState == INSTALL_NEEDED && !lumaOff)
+    if ((installState == INSTALL_NEEDED || installState == INSTALL_MERGE) && !lumaOff)
         addAction(list, &n, KEY_A, GLYPH_A, "Install SlothSlot", STYLE_PRIMARY);
     else if (installState == INSTALL_UPGRADE && !lumaOff)
         addAction(list, &n, KEY_A, GLYPH_A, "Update SlothSlot", STYLE_PRIMARY);
@@ -168,18 +168,24 @@ static Message buildMessage(const Status* s) {
     if (R_FAILED(s->writeResult)) SAY(RED, "Couldn't save the setting (%08lX).", (unsigned long)(u32)s->writeResult);
     if (R_FAILED(s->readResult)) SAY(RED, "Couldn't read the setting (%08lX).", (unsigned long)(u32)s->readResult);
 #ifdef SLOTHSLOT_INSTALLER
-    if (confirmRemove) SAY(YELLOW, "Remove the HOME Menu patch? Restart afterwards to finish.");
+    if (confirmRemove) {
+        if (installerHasOtherPatch()) SAY(YELLOW, "Remove only SlothSlot? Your other patch will stay.");
+        SAY(YELLOW, "Remove the HOME Menu patch? Restart afterwards to finish.");
+    }
     if (changedFiles) SAY(YELLOW, "Restart the console to apply the change.");
 #endif
     if (s->patching == 0) SAY(YELLOW, "Turn on \"Enable game patching\": hold SELECT while powering on.");
     if (s->patching < 0) SAY(YELLOW, "Couldn't read Luma's settings. Game patching must be on.");
 #ifdef SLOTHSLOT_INSTALLER
     switch (installState) {
-    case INSTALL_CONFLICT: SAY(RED, "Another HOME Menu patch is installed. SlothSlot won't replace it.");
+    case INSTALL_CONFLICT: SAY(RED, "Another HOME Menu patch uses the same spot. SlothSlot won't replace it.");
     case INSTALL_UNSUPPORTED: SAY(RED, "SlothSlot needs the USA HOME Menu v%u (system 11.17).", (unsigned)SLOTHSLOT_HOME_VERSION);
-    case INSTALL_STALE: SAY(RED, "The HOME Menu has changed. Remove SlothSlot before you restart.");
+    case INSTALL_STALE:
+        if (installerHasOtherPatch()) SAY(RED, "The HOME Menu has changed. Remove SlothSlot; your other patch stays.");
+        SAY(RED, "The HOME Menu has changed. Remove SlothSlot before you restart.");
     case INSTALL_ERROR: SAY(RED, "Couldn't check or write the SD card.");
     case INSTALL_NEEDED: SAY(MUTED, "Not installed yet.");
+    case INSTALL_MERGE: SAY(MUTED, "Another HOME Menu patch is installed. SlothSlot can keep it.");
     case INSTALL_UPGRADE: SAY(MUTED, "An older version is installed.");
     case INSTALL_READY: break;
     }
@@ -216,10 +222,14 @@ static int buildRows(const Status* s, Row* rows) {
     const char* v = "Installed";
     u32 c = GREEN;
     switch (installState) {
-    case INSTALL_READY: if (changedFiles) { v = "Restart to apply"; c = YELLOW; } break;
+    case INSTALL_READY:
+        if (changedFiles) { v = "Restart to apply"; c = YELLOW; }
+        else if (installerHasOtherPatch()) { v = "Installed + other"; }
+        break;
     case INSTALL_NEEDED: v = changedFiles ? "Removed" : "Not installed"; c = YELLOW; break;
+    case INSTALL_MERGE: v = "Other patch (OK)"; c = YELLOW; break;
     case INSTALL_UPGRADE: v = "Update ready"; c = YELLOW; break;
-    case INSTALL_CONFLICT: v = "Another patch"; c = RED; break;
+    case INSTALL_CONFLICT: v = "Conflicts"; c = RED; break;
     case INSTALL_UNSUPPORTED: v = "Can't install"; c = RED; break;
     case INSTALL_STALE: v = "Out of date"; c = RED; break;
     case INSTALL_ERROR: v = "SD card error"; c = RED; break;
@@ -449,7 +459,12 @@ static bool isToggle(const Action* a) { return a->key == KEY_A && !strncmp(a->la
 
 static const char* heroNote(const Action* a, const Status* s) {
     if (isToggle(a)) return s->enabled ? "Tap to turn it off" : "Tap to turn it on";
-    if (!strcmp(a->label, "Install SlothSlot")) return "Adds one small HOME Menu patch";
+    if (!strcmp(a->label, "Install SlothSlot")) {
+#ifdef SLOTHSLOT_INSTALLER
+        if (installState == INSTALL_MERGE) return "Keeps your other HOME Menu patch";
+#endif
+        return "Adds one small HOME Menu patch";
+    }
     if (!strcmp(a->label, "Update SlothSlot")) return "Replaces the older version";
     if (!strcmp(a->label, "Check again")) return "Reads the SD card again";
     if (a->style == STYLE_DANGER) return "Deletes the HOME Menu patch";
@@ -572,8 +587,14 @@ static void drawBottom(const Status* s, const Action* list, int n) {
         if (removing()) {
             Rect p = {12 + (1 - in1) * 36, 112, 296, 68};
             roundRect(p.x, p.y, p.w, p.h, 14, withAlpha(PANEL, in1));
-            textWrapped("SlothSlot's HOME Menu patch is deleted. Restart the console afterwards to finish.",
-                        p.x + 16, p.y + 14, 0.48f, withAlpha(YELLOW, in1), p.w - 32);
+#ifdef SLOTHSLOT_INSTALLER
+            const char* note = installerHasOtherPatch()
+                ? "Only SlothSlot's patch is removed. Your other HOME Menu patch stays in place. Restart to finish."
+                : "SlothSlot's HOME Menu patch is deleted. Restart the console afterwards to finish.";
+#else
+            const char* note = "SlothSlot's HOME Menu patch is deleted. Restart the console afterwards to finish.";
+#endif
+            textWrapped(note, p.x + 16, p.y + 14, 0.48f, withAlpha(YELLOW, in1), p.w - 32);
         } else {
             drawSteps(s, in1);
         }
@@ -739,8 +760,8 @@ int main(void) {
             continue;
         }
         if ((pressed & KEY_A) && installState != INSTALL_READY) {
-            if ((installState == INSTALL_NEEDED || installState == INSTALL_UPGRADE) && !lumaOff) {
-                frame(&status, list, n, installState == INSTALL_NEEDED ? "Installing..." : "Updating...");
+            if ((installState == INSTALL_NEEDED || installState == INSTALL_MERGE || installState == INSTALL_UPGRADE) && !lumaOff) {
+                frame(&status, list, n, installState == INSTALL_UPGRADE ? "Updating..." : "Installing...");
                 installState = installSlothSlot();
                 changedFiles |= installState == INSTALL_READY;
                 if (installState == INSTALL_READY) { anim.hop = 1; anim.flash = 1; }

@@ -23,7 +23,8 @@ Checklist: `console/guides/seal-of-quality-and-dev-picks.md` in the workspace.
 - [x] QR codes (FBI CIA and UniStore) in the README; the website shows the CIA code once `releaseUrl` is set. Both resolve since v1.0.0.
 - [x] UniStore entry (`SlothSlot.unistore`).
 - [x] App runs in Azahar's Old 3DS mode (start, toggle, touch, animations).
-- [ ] Old 3DS hardware test of the HOME patch, EUR/JPN HOME support.
+- [ ] v1.1 hardware test on an original 3DS or 3DS XL running USA 11.17.0-50U with Luma game patching enabled.
+- [ ] EUR/JPN HOME support.
 - [ ] Post to the Seal thread with the megalist details (install type, size, perf, 3D, dual screen, online, AI use).
 
 ## Test on the console
@@ -36,6 +37,13 @@ Checklist: `console/guides/seal-of-quality-and-dev-picks.md` in the workspace.
 - [ ] A folder open when the card goes in: nothing should happen.
 - [ ] DS card and a card with a pending system-update prompt.
 - [ ] Sleep and wake with a card inserted.
+
+### v1.1 on an original 3DS or 3DS XL
+
+- [ ] Install the same CIA used on New 3DS, install the HOME Menu patch from the app, and reboot with the slot empty. Confirm a 3DS cartridge launches on insertion.
+- [ ] Repeat with a quick remove and reinsert of the same cartridge, and during the return to HOME after closing a game. Verify each insertion launches once.
+- [ ] Reboot with a cartridge inserted and wake from sleep with it still inserted. Verify each leaves HOME open. Turn auto-launch off and confirm a fresh insertion waits for manual launch. Turn it back on and repeat the launch test.
+- [ ] With the USA battery percentage patch installed, install SlothSlot from the app and reboot. Verify the battery percentage and cartridge launch both work. Uninstall SlothSlot with **Y** twice and reboot. Verify the battery percentage still works and the original battery patch file is restored.
 
 ## Build and release
 

@@ -6,8 +6,8 @@ Usage: python install.py <3DS address> --usa-11.17
 the USA HOME Menu v30720 (System Settings shows 11.17.0-50U). On any other version HOME would
 crash at boot until /luma/titles/0004003000008F02/code.ips is deleted on a PC.
 
-Like the app, it never replaces a file it does not recognise. It installs or updates the patch,
-then removes the old AutoCart/SlothSlot input module pair only when both match known builds.
+Like the app, it preserves compatible HOME Menu IPS records and refuses overlapping patches.
+It removes older AutoCart/SlothSlot input files only when they match known builds.
 """
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -20,6 +20,7 @@ dist = root / 'dist'
 PATCH = '/luma/titles/0004003000008F02/code.ips'
 OLD_MODULE = '/luma/sysmodules/0004013000001D02.cxi'
 OLD_IR_PATCH = '/luma/sysmodules/0004013000003302.ips'
+IPS_MAX_FILE_SIZE = 256 * 1024  # same limit as settings/ipspatch.h
 
 
 def known(name):
@@ -31,6 +32,73 @@ def known(name):
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def parse_ips(data):
+    """Parse an IPS patch into [(offset, expanded_size, raw_record_bytes)]."""
+    if not 8 <= len(data) <= IPS_MAX_FILE_SIZE or data[:5] != b'PATCH':
+        raise ValueError('Not a valid IPS file')
+    recs, pos = [], 5
+    while True:
+        if pos + 3 > len(data):
+            raise ValueError('Truncated IPS file')
+        if data[pos:pos + 3] == b'EOF':
+            if pos + 3 != len(data):
+                raise ValueError('Unsupported trailing bytes after IPS EOF')
+            return recs
+        if pos + 5 > len(data):
+            raise ValueError('Truncated IPS record')
+        start = pos
+        off = int.from_bytes(data[pos:pos + 3], 'big')
+        sz = int.from_bytes(data[pos + 3:pos + 5], 'big')
+        pos += 5
+        if sz == 0:
+            if pos + 3 > len(data):
+                raise ValueError('Truncated IPS RLE record')
+            rle_sz = int.from_bytes(data[pos:pos + 2], 'big')
+            if rle_sz == 0:
+                raise ValueError('Empty IPS RLE record')
+            pos += 3
+            recs.append((off, rle_sz, data[start:pos]))
+        else:
+            if sz > len(data) - pos:
+                raise ValueError('Truncated IPS record data')
+            pos += sz
+            recs.append((off, sz, data[start:pos]))
+
+
+def ips_expand(raw):
+    sz = int.from_bytes(raw[3:5], 'big')
+    if sz == 0:
+        return bytes([raw[7]]) * int.from_bytes(raw[5:7], 'big')
+    return raw[5:]
+
+
+def merge_ips(existing, ours):
+    """Return ('same'|'merged'|'mergeable', bytes_to_write). Raises ValueError on conflict/invalid."""
+    if existing == ours:
+        return 'same', ours
+    el, pl = parse_ips(existing), parse_ips(ours)
+    matched_ours, matched_any = set(), False
+    for e_off, e_sz, e_raw in el:
+        hit = False
+        for idx, (p_off, p_sz, p_raw) in enumerate(pl):
+            if e_off == p_off and e_sz == p_sz and ips_expand(e_raw) == ips_expand(p_raw):
+                matched_ours.add(idx)
+                matched_any = hit = True
+                break
+        if not hit:
+            for p_off, p_sz, _ in pl:
+                if e_off < p_off + p_sz and p_off < e_off + e_sz:
+                    raise ValueError(f'Conflict at offset {e_off:#x} (VA {e_off + 0x100000:#x})')
+    if len(matched_ours) == len(pl):
+        return ('same' if len(el) == len(pl) else 'merged'), existing
+    if matched_any:
+        raise ValueError('Partial match with an existing SlothSlot patch')
+    if len(existing) + len(ours) - 8 > IPS_MAX_FILE_SIZE:
+        raise ValueError('Combined IPS exceeds the installer size limit')
+    merged = b'PATCH' + b''.join(r for _, _, r in el) + b''.join(r for _, _, r in pl) + b'EOF'
+    return 'mergeable', merged
 
 
 def install(ip):
@@ -72,22 +140,28 @@ def install(ip):
     if f'{sha(data)}  code.ips' not in (dist / 'SHA256SUMS').read_text().splitlines():
         raise ValueError('dist/code.ips does not match dist/SHA256SUMS; rebuild')
 
+    to_write = data
     if exists(PATCH):
-        current = sha(read(PATCH))
+        existing = read(PATCH)
+        current = sha(existing)
         if current == sha(data):
             print('Patch already installed')
         elif current in known('knownPatches'):
             print('Updating an earlier SlothSlot patch')
         else:
-            raise FileExistsError(f'{PATCH} belongs to something else; not replacing it')
-    if not exists(PATCH) or sha(read(PATCH)) != sha(data):
+            rel, to_write = merge_ips(existing, data)
+            if rel in ('same', 'merged'):
+                print('Patch already installed' + (' (alongside another HOME Menu patch)' if rel == 'merged' else ''))
+            else:
+                print('Merging SlothSlot alongside the existing HOME Menu patch')
+    if not exists(PATCH) or sha(read(PATCH)) != sha(to_write):
         for folder in ['/luma/titles', '/luma/titles/0004003000008F02']:
             if names(folder) is None:
                 call('folder', form={'path': folder})
-        call('file?replace=1&path=' + quote(PATCH, safe=''), data)
-        if read(PATCH) != data:
+        call('file?replace=1&path=' + quote(PATCH, safe=''), to_write)
+        if read(PATCH) != to_write:
             raise IOError('Readback mismatch ' + PATCH)
-        print('Verified', PATCH, len(data), sha(data))
+        print('Verified', PATCH, len(to_write), sha(to_write))
 
     # Old input module pair: IR patch first (alone it would turn off ZL/ZR), then the module.
     if exists(OLD_MODULE) and sha(read(OLD_MODULE)) in known('knownModules'):

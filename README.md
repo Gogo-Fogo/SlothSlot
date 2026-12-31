@@ -1,6 +1,6 @@
 # SlothSlot: Autoboot cartridges
 
-I made SlothSlot for my New Nintendo 3DS XL. Insert a cartridge at the HOME Menu, and the game starts by itself about half a second later. It's a 616-byte Luma3DS patch for the HOME Menu, with a small app to turn it on or off. **Version 1.0.1 is out.**
+Insert a cartridge at the HOME Menu and SlothSlot starts it for you. It uses a small Luma3DS HOME Menu patch and an app with an on/off switch. **Version 1.1.0** retries when the cartridge tile is still loading and can coexist with compatible HOME Menu patches.
 
 [![On my New 3DS XL: a cartridge goes in at the HOME Menu and the game starts by itself](docs/demo.gif)](https://youtu.be/8PNbD6_YziA)
 
@@ -14,30 +14,29 @@ You need Luma3DS with **Enable game patching** turned on, and the **USA HOME Men
 
 1. Scan the QR code with FBI (**Remote Install → Scan QR Code**), or install `SlothSlot.cia` from the [latest release](https://github.com/Gogo-Fogo/SlothSlot/releases/latest).
 2. Open **SlothSlot** from the HOME Menu. It checks the Luma option and your HOME Menu version.
-3. Press **A** to install. The app writes the patch to a temporary file, checks it, and only then puts it in place.
+3. Press **A** to install or upgrade. If **Other patch (OK)** appears, this combines SlothSlot with the existing patch. If **Conflicts** appears, the app keeps the existing file.
 4. Press **X** to restart now, or restart later. The patch loads at boot.
 
 > [!IMPORTANT]
 > Luma applies the patch without checking the version, so on any other HOME Menu the console would crash at boot. The app refuses to install on any other version. EUR and JPN need their own addresses; see [DEVELOPING.md](DEVELOPING.md).
 
-**Universal-Updater:** add the store with [this QR code](docs/qr-unistore.png) or `https://raw.githubusercontent.com/Gogo-Fogo/SlothSlot/main/SlothSlot.unistore`. It shows when a new version is out.
+**Universal-Updater:** open **Settings → Select UniStore → +** and add the SlothSlot store with [this QR code](docs/qr-unistore.png) or `https://raw.githubusercontent.com/Gogo-Fogo/SlothSlot/main/SlothSlot.unistore`. The store downloads `SlothSlot.cia` from the public GitHub release. Open SlothSlot from HOME after the download to install or update the patch and restart.
 
-**SD card:** only if System Settings shows 11.17.0-50U. Extract `SlothSlot-<version>-SD.zip` to the root of the SD card. It holds the patch (`luma/titles/0004003000008F02/code.ips`), the on/off app for the Homebrew Launcher (`3ds/SlothSlot/SlothSlot.3dsx`) and the license. If `luma/titles/0004003000008F02/code.ips` already exists, another HOME Menu patch is installed. Stop there: only one can be used.
+**SD card:** for a fresh install on 11.17.0-50U only, extract the SD ZIP to the root of the SD card. If `luma/titles/0004003000008F02/code.ips` already exists, use the CIA installer so it can check and preserve compatible patches.
 
 ## Using it
 
 Go to the HOME Menu with the slot empty, then insert a 3DS cartridge. It still works while you're scrolling. Holding buttons or the Circle Pad doesn't stop it: if they moved the cursor, SlothSlot puts it back on the cartridge first. If you open another app right after inserting, that app wins. A cartridge that's already in at boot isn't launched; take it out and insert it again.
 
-It waits for screen transitions to finish. It does nothing if a folder is open, if 2.5 seconds pass without a chance to launch, or while a game or app is running.
+It waits up to 10 seconds for the cartridge tile to load and for HOME to become ready. It waits while a folder is open or an app is suspended.
 
 Open the **SlothSlot** app to turn it off or on. Tap the switch or press **A**. It takes effect at the next insertion, with no restart. **Y** twice uninstalls, **X** restarts, and **B** exits. The sloth stays awake while auto-launch is on and dozes off when it's off.
 
 ## Design notes
 
 - **Inside the HOME Menu, not the input driver.** The first version replaced the console's input module and tapped the cartridge's icon for you. The patch now calls HOME's own "open" routine, the one the A button uses. It doesn't run in the background, so games run exactly as before. If something goes wrong, only HOME is affected, and holding SELECT at boot turns patching off.
-- **0.6 seconds, not ten.** The old module watched the screen and recognised the cartridge in 184 of 225 test frames. The patch reads HOME's own record of the cartridge and starts it 0.6 seconds after HOME sees it.
-- **616 bytes.** The old module was 72 KB plus an IR patch. The patch is small enough to check by hand. It clashes with no input mod, and it needs only Luma's game patching.
-- **Safe installs.** The app never replaces or removes a file it doesn't recognise. It updates an earlier SlothSlot patch in place and removes the old AutoCart/SlothSlot input module only when the files match known builds.
+- **Launch timing.** The patch uses HOME's cartridge events and waits at least 0.6 seconds before its first launch attempt.
+- **Compatible patches.** The installer combines HOME Menu IPS patches whose writes do not overlap. Uninstall removes SlothSlot's records and preserves the other patch. PC tests verified this with the USA release of 3DS Home Menu Battery v1.2.0.
 - **One version at a time.** The patch hooks exact addresses in one HOME Menu version, so each region and HOME update needs its own support.
 
 ## Screenshots
@@ -52,13 +51,13 @@ Open the **SlothSlot** app to turn it off or on. Tap the switch or press **A**. 
 
 A system update can replace the HOME Menu. If it does, open the SlothSlot app **before restarting**. It will say that the HOME Menu is no longer supported. Press **Y** twice to remove the patch.
 
-If the HOME Menu already crashes at boot, power off, put the SD card in a PC and delete `/luma/titles/0004003000008F02/code.ips`.
+If the HOME Menu crashes at boot, power off, put the SD card in a PC and move `/luma/titles/0004003000008F02/code.ips` off the SD card. Keep the file if it contains another patch.
 
-To remove SlothSlot, open the app, press **Y** twice and restart. You can then delete the app in System Settings → Data Management. By hand, delete `/luma/titles/0004003000008F02/code.ips` and `/3ds/SlothSlot/` from the SD card.
+To remove SlothSlot, open the app, press **Y** twice and restart. This keeps any compatible HOME Menu patch you installed alongside it. You can then delete the app in System Settings → Data Management.
 
 ## Limits
 
-- USA HOME Menu 11.17.0-50U only. Tested on a New 3DS XL. The app also runs in Azahar's Old 3DS mode, but I haven't tested the patch on a real Old 3DS.
+- USA HOME Menu 11.17.0-50U only. The original and New 3DS use the same USA HOME Menu v30720 code. The previous release was tested on a New 3DS XL and its app ran in Azahar's Old 3DS mode. The cartridge launch patch still needs a test on an original 3DS or 3DS XL. [Original 3DS update report](https://yls8.mtheall.com/ninupdates/sysupdatedl/autodl_sysupdates/2023-05-23_00-00-33-ctr/menu/USA/v30720/0000008a.info) · [New 3DS update report](https://yls8.mtheall.com/ninupdates/sysupdatedl/autodl_sysupdates/2023-05-23_00-00-41-ktr/menu/USA/v30720/0000008a.info)
 - If the game needs an update and the console can't reach the update server, the 3DS shows its usual error (for example 005-4270 on a region-changed console). Install the update with FBI, or turn wireless off.
 - Removing a cartridge while its game is running crashes the game, as it does without SlothSlot.
 
